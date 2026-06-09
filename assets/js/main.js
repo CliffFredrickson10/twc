@@ -1,6 +1,25 @@
 // The Wedding Collective - Main JavaScript
 
 document.addEventListener('DOMContentLoaded', function() {
+    const mainHeader = document.querySelector('.main-header');
+
+    function syncHeaderState() {
+        if (!mainHeader) {
+            return;
+        }
+
+        if (window.scrollY > 40) {
+            mainHeader.classList.add('header-minimized');
+            mainHeader.classList.add('header-scrolled');
+        } else {
+            mainHeader.classList.remove('header-minimized');
+            mainHeader.classList.remove('header-scrolled');
+        }
+    }
+
+    // Apply initial state and keep header compact while scrolling.
+    syncHeaderState();
+    window.addEventListener('scroll', syncHeaderState, { passive: true });
     
     // Mobile Navigation Toggle
     const mobileToggle = document.querySelector('.mobile-toggle');
@@ -109,6 +128,81 @@ document.addEventListener('DOMContentLoaded', function() {
         const minDate = tomorrow.toISOString().split('T')[0];
         input.setAttribute('min', minDate);
     });
+
+    // FAQ accordion (homepage)
+    const faqQuestions = document.querySelectorAll('.home-faq-section .faq-question');
+    faqQuestions.forEach(button => {
+        button.addEventListener('click', function() {
+            const isExpanded = this.getAttribute('aria-expanded') === 'true';
+            const answerId = this.getAttribute('aria-controls');
+            const answer = answerId ? document.getElementById(answerId) : null;
+
+            this.setAttribute('aria-expanded', String(!isExpanded));
+            if (answer) {
+                answer.hidden = isExpanded;
+            }
+        });
+    });
+
+    // Testimonial arrows
+    const voicesGrid = document.querySelector('.collective-voices-grid');
+    const voicesPrev = document.querySelector('[data-voices-dir="prev"]');
+    const voicesNext = document.querySelector('[data-voices-dir="next"]');
+
+    if (voicesGrid && voicesPrev && voicesNext) {
+        const getScrollStep = () => {
+            const firstCard = voicesGrid.querySelector('.voice-card');
+            if (!firstCard) {
+                return Math.max(voicesGrid.clientWidth * 0.9, 280);
+            }
+
+            const gridStyles = window.getComputedStyle(voicesGrid);
+            const rawGap = gridStyles.columnGap && gridStyles.columnGap !== 'normal'
+                ? parseFloat(gridStyles.columnGap)
+                : parseFloat(gridStyles.gap) || 0;
+
+            return firstCard.getBoundingClientRect().width + rawGap;
+        };
+
+        voicesPrev.addEventListener('click', () => {
+            voicesGrid.scrollBy({ left: -getScrollStep(), behavior: 'smooth' });
+        });
+
+        voicesNext.addEventListener('click', () => {
+            voicesGrid.scrollBy({ left: getScrollStep(), behavior: 'smooth' });
+        });
+    }
+
+    // Hero highlighted word switch ("the" <-> "your")
+    const heroSwitchWord = document.getElementById('hero-switch-word');
+    if (heroSwitchWord) {
+        const wordA = (heroSwitchWord.dataset.wordA || 'the').trim();
+        const wordB = (heroSwitchWord.dataset.wordB || 'your').trim();
+        const words = [wordA, wordB];
+        let index = words.findIndex(word => word.toLowerCase() === heroSwitchWord.textContent.trim().toLowerCase());
+        if (index < 0) {
+            index = 0;
+            heroSwitchWord.textContent = words[index];
+        }
+
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const changeDelay = 3200;
+
+        window.setInterval(() => {
+            index = (index + 1) % words.length;
+
+            if (prefersReducedMotion) {
+                heroSwitchWord.textContent = words[index];
+                return;
+            }
+
+            heroSwitchWord.classList.add('is-fading');
+            window.setTimeout(() => {
+                heroSwitchWord.textContent = words[index];
+                heroSwitchWord.classList.remove('is-fading');
+            }, 180);
+        }, changeDelay);
+    }
     
 });
 

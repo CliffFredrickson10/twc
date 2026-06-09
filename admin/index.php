@@ -2,6 +2,7 @@
 require_once '../config/database.php';
 require_once 'auth.php';
 requireAdminLogin();
+requireAdminPermission('view_dashboard');
 
 // Get statistics and analytics
 $conn = getDBConnection();
@@ -635,9 +636,21 @@ $conn->close();
             <div class="quick-actions">
                 <h2>Quick Actions</h2>
                 <div class="action-buttons">
-                    <a href="bookings.php" class="btn btn-primary">Manage Bookings</a>
-                    <a href="brands.php" class="btn btn-primary">Manage Brands</a>
-                    <a href="dresses.php" class="btn btn-primary">Manage Dresses</a>
+                    <?php if (hasAdminPermission('manage_bookings')): ?>
+                        <a href="bookings.php" class="btn btn-primary">Manage Bookings</a>
+                    <?php endif; ?>
+                    <?php if (hasAdminPermission('view_dashboard')): ?>
+                        <a href="contact-messages.php" class="btn btn-primary">Open Inbox</a>
+                    <?php endif; ?>
+                    <?php if (hasAdminPermission('manage_brands')): ?>
+                        <a href="brands.php" class="btn btn-primary">Manage Brands</a>
+                    <?php endif; ?>
+                    <?php if (hasAdminPermission('manage_dresses')): ?>
+                        <a href="dresses.php" class="btn btn-primary">Manage Dresses</a>
+                    <?php endif; ?>
+                    <?php if (hasAdminPermission('manage_permissions')): ?>
+                        <a href="users.php" class="btn btn-primary">Manage User Permissions</a>
+                    <?php endif; ?>
                 </div>
             </div>
         </main>

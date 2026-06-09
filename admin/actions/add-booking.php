@@ -2,6 +2,7 @@
 require_once '../../config/database.php';
 require_once '../auth.php';
 requireAdminLogin();
+requireAdminPermission('manage_bookings', true);
 
 header('Content-Type: application/json');
 
@@ -53,6 +54,23 @@ if (!empty($errors)) {
 
 $conn = getDBConnection();
 
+$conn->query("CREATE TABLE IF NOT EXISTS booking_day_time_blocks (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    block_date DATE NOT NULL,
+    studio_id INT NOT NULL,
+    block_start_time TIME NOT NULL,
+    duration_minutes INT NOT NULL,
+    blocked_for_booking_id INT DEFAULT NULL,
+    blocked_for_name VARCHAR(255) NOT NULL,
+    created_by VARCHAR(100) DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (studio_id) REFERENCES studios(id) ON DELETE CASCADE,
+    FOREIGN KEY (blocked_for_booking_id) REFERENCES bookings(id) ON DELETE SET NULL,
+    INDEX idx_block_date_studio (block_date, studio_id),
+    INDEX idx_block_booking (blocked_for_booking_id)
+)");
+
 // Confirm studio belongs to the selected location
 $studioCheck = $conn->prepare("SELECT id FROM studios WHERE id = ? AND location_id = ?");
 $studioCheck->bind_param("ii", $studioId, $locationId);
@@ -78,6 +96,27 @@ if ((int)$row['cnt'] > 0) {
     exit;
 }
 
+$duration = BOOKING_DURATION;
+$blockConflict = $conn->prepare("SELECT blocked_for_name, block_start_time, duration_minutes
+    FROM booking_day_time_blocks
+    WHERE studio_id = ?
+      AND block_date = ?
+      AND TIME(?) < ADDTIME(block_start_time, SEC_TO_TIME(duration_minutes * 60))
+      AND ADDTIME(TIME(?), SEC_TO_TIME(? * 60)) > block_start_time
+    ORDER BY block_start_time ASC
+    LIMIT 1");
+$blockConflict->bind_param("isssi", $studioId, $bookingDate, $bookingTime, $bookingTime, $duration);
+$blockConflict->execute();
+$blockedWindow = $blockConflict->get_result()->fetch_assoc();
+$blockConflict->close();
+
+if ($blockedWindow) {
+    $conn->close();
+    $blockedLabel = date('g:i A', strtotime((string)$blockedWindow['block_start_time'])) . ' (' . (int)$blockedWindow['duration_minutes'] . ' min)';
+    echo json_encode(['success' => false, 'message' => 'This time is booked out for ' . $blockedWindow['blocked_for_name'] . ' at ' . $blockedLabel]);
+    exit;
+}
+
 // Calculate price based on guest count
 $basePrice = BOOKING_PRICE;
 if ($numberOfGuests === 3) {
@@ -87,8 +126,6 @@ if ($numberOfGuests === 3) {
 } else {
     $price = $basePrice;
 }
-$duration = BOOKING_DURATION;
-
 $stmt = $conn->prepare("INSERT INTO bookings
     (studio_id, customer_name, customer_email, customer_phone, customer_location,
      booking_date, wedding_date, booking_time, duration, price,

@@ -35,6 +35,77 @@ while ($row = $result->fetch_assoc()) {
 $stmt->close();
 $conn->close();
 
+function getDressGalleryImages(string $imageUrl): array {
+    $imageUrl = trim($imageUrl);
+    if ($imageUrl === '') {
+        return [];
+    }
+
+    $projectRoot = realpath(__DIR__ . '/..');
+    if ($projectRoot === false) {
+        return [$imageUrl];
+    }
+
+    $relativePath = ltrim($imageUrl, '/');
+    $absoluteImagePath = $projectRoot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
+    $imageDir = dirname($absoluteImagePath);
+
+    if (!is_dir($imageDir)) {
+        return [$imageUrl];
+    }
+
+    $files = scandir($imageDir);
+    if ($files === false) {
+        return [$imageUrl];
+    }
+
+    $allowedExt = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+    $gallery = [];
+
+    foreach ($files as $file) {
+        if ($file === '.' || $file === '..') {
+            continue;
+        }
+        if (strpos($file, '.') === 0) {
+            continue;
+        }
+
+        $fullPath = $imageDir . DIRECTORY_SEPARATOR . $file;
+        if (!is_file($fullPath)) {
+            continue;
+        }
+
+        $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+        if (!in_array($ext, $allowedExt, true)) {
+            continue;
+        }
+
+        $urlPath = '/' . str_replace(DIRECTORY_SEPARATOR, '/', ltrim(substr($fullPath, strlen($projectRoot)), DIRECTORY_SEPARATOR));
+        $gallery[] = $urlPath;
+    }
+
+    usort($gallery, 'strnatcasecmp');
+
+    // Keep the existing primary image first if it exists in the gallery.
+    $primaryIndex = array_search($imageUrl, $gallery, true);
+    if ($primaryIndex !== false) {
+        unset($gallery[$primaryIndex]);
+        array_unshift($gallery, $imageUrl);
+        $gallery = array_values($gallery);
+    }
+
+    if (empty($gallery)) {
+        return [$imageUrl];
+    }
+
+    return $gallery;
+}
+
+foreach ($dresses as &$dress) {
+    $dress['gallery_images'] = !empty($dress['image_url']) ? getDressGalleryImages($dress['image_url']) : [];
+}
+unset($dress);
+
 $pageTitle = $brand['name'] . ' Collection';
 include '../includes/header.php';
 ?>
@@ -66,12 +137,20 @@ include '../includes/header.php';
         <?php else: ?>
             <div class="dresses-grid">
                 <?php foreach ($dresses as $dress): ?>
+                    <?php
+                        $galleryUrls = array_map(function ($img) {
+                            return SITE_URL . $img;
+                        }, $dress['gallery_images'] ?? []);
+                        $galleryJson = htmlspecialchars(json_encode($galleryUrls), ENT_QUOTES, 'UTF-8');
+                        $dressGalleryUrl = SITE_URL . '/pages/dress-gallery.php?dress_id=' . (int)$dress['id'];
+                    ?>
                     <div class="dress-card <?php echo $dress['featured'] ? 'featured' : ''; ?>">
                         <?php if ($dress['featured']): ?>
                             <span class="featured-badge">Featured</span>
                         <?php endif; ?>
-                        
-                        <div class="dress-image-placeholder">
+
+                        <a href="<?php echo htmlspecialchars($dressGalleryUrl); ?>" class="dress-image-link" aria-label="View all images for <?php echo htmlspecialchars($dress['name']); ?>">
+                        <div class="dress-image-placeholder dress-image-clickable">
                             <?php if ($dress['image_url']): ?>
                                 <img src="<?php echo SITE_URL . htmlspecialchars($dress['image_url']); ?>" alt="<?php echo htmlspecialchars($dress['name']); ?>" class="dress-image">
                             <?php else: ?>
@@ -90,6 +169,7 @@ include '../includes/header.php';
                                 <span class="dress-silhouette"><?php echo htmlspecialchars($dress['silhouette']); ?></span>
                             </div>
                         </div>
+                        </a>
                         
                         <div class="dress-details">
                             <h3 class="dress-name"><?php echo htmlspecialchars($dress['name']); ?></h3>
@@ -122,6 +202,12 @@ include '../includes/header.php';
                                     <span class="dress-sizes">Sizes: <?php echo htmlspecialchars($dress['size_range']); ?></span>
                                 <?php endif; ?>
                             </div>
+
+                            <?php if (!empty($dress['gallery_images'])): ?>
+                                <a href="<?php echo htmlspecialchars($dressGalleryUrl); ?>" class="btn btn-primary btn-small">
+                                    View All Images (<?php echo count($dress['gallery_images']); ?>)
+                                </a>
+                            <?php endif; ?>
                             
                             <a href="<?php echo SITE_URL; ?>/pages/booking.php" class="btn btn-secondary btn-small">Book Appointment to Try On</a>
                         </div>

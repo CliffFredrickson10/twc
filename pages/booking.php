@@ -41,12 +41,12 @@ include '../includes/header.php';
         <div class="booking-steps-indicator">
             <div class="step-indicator-item active" id="stepIndicator1">
                 <div class="step-circle">1</div>
-                <div class="step-label">Your Info</div>
+                <div class="step-label">Location &amp; Studio</div>
             </div>
             <div class="step-connector" id="connector1"></div>
             <div class="step-indicator-item" id="stepIndicator2">
                 <div class="step-circle">2</div>
-                <div class="step-label">Location</div>
+                <div class="step-label">Your Info</div>
             </div>
             <div class="step-connector" id="connector2"></div>
             <div class="step-indicator-item" id="stepIndicator3">
@@ -62,10 +62,20 @@ include '../includes/header.php';
 
         <div class="booking-form-wrapper">
             <form id="bookingForm" class="booking-form">
-                <!-- STEP 1: Your Information -->
-                <div class="booking-step active" data-step="1">
+                <!-- STEP 2: Your Information -->
+                <div class="booking-step" data-step="2">
                 <div class="form-section">
                     <h2>Your Information</h2>
+                    <div class="booking-selection-summary" id="bookingSelectionSummary" aria-live="polite">
+                        <div class="booking-selection-item">
+                            <span class="booking-selection-label">Selected location</span>
+                            <strong id="selectedLocationDisplay">Not selected</strong>
+                        </div>
+                        <div class="booking-selection-item">
+                            <span class="booking-selection-label">Selected studio</span>
+                            <strong id="selectedStudioDisplay">Not selected</strong>
+                        </div>
+                    </div>
                     <div class="form-row">
                         <div class="form-group">
                             <label for="customer_name">Full Name *</label>
@@ -167,20 +177,20 @@ include '../includes/header.php';
                     </div>
                 </div>
                 <div class="step-nav">
-                    <span></span>
-                    <button type="button" class="btn btn-primary" id="nextStep1">Next &rarr;</button>
+                    <button type="button" class="btn btn-secondary" id="backStep2">&larr; Back</button>
+                    <button type="button" class="btn btn-primary" id="nextStep2">Next &rarr;</button>
                 </div>
                 </div><!-- end step 1 -->
 
-                <!-- STEP 2: Location & Studio -->
-                <div class="booking-step" data-step="2">
+                <!-- STEP 1: Location & Studio -->
+                <div class="booking-step active" data-step="1">
                 <div class="form-section">
-                    <h2>Select Your Location</h2>
+                    <h2>Select Your Location &amp; Studio</h2>
                     <p class="section-subtitle">Choose the location closest to you</p>
                     
                     <div class="location-cards">
                         <?php foreach ($locations as $location): ?>
-                            <div class="location-card" data-location-id="<?php echo $location['id']; ?>">
+                            <div class="location-card" data-location-id="<?php echo $location['id']; ?>" data-location-city="<?php echo htmlspecialchars($location['city'], ENT_QUOTES); ?>" data-location-name="<?php echo htmlspecialchars($location['name'], ENT_QUOTES); ?>">
                                 <div class="location-image">
                                     <?php if (stripos($location['city'], 'pretoria') !== false): ?>
                                         <img src="<?php echo SITE_URL; ?>/assets/images/tree.png" alt="Pretoria location">
@@ -207,8 +217,8 @@ include '../includes/header.php';
                     </div>
                 </div>
                 <div class="step-nav">
-                    <button type="button" class="btn btn-secondary" id="backStep2">&larr; Back</button>
-                    <button type="button" class="btn btn-primary" id="nextStep2">Next &rarr;</button>
+                    <span></span>
+                    <button type="button" class="btn btn-primary" id="nextStep1">Next &rarr;</button>
                 </div>
                 </div><!-- end step 2 -->
 
@@ -216,6 +226,12 @@ include '../includes/header.php';
                 <div class="booking-step" data-step="3">
                 <div class="form-section">
                     <h2>Select Date &amp; Time</h2>
+                    <div class="booking-selection-summary booking-selection-summary--single" aria-live="polite">
+                        <div class="booking-selection-item">
+                            <span class="booking-selection-label">Booking for</span>
+                            <strong id="selectedCustomerNameDisplay">Not provided</strong>
+                        </div>
+                    </div>
                     <div class="form-group">
                         <label>Preferred Date *</label>
                         <div class="booking-calendar" id="bookingCalendar">
@@ -316,6 +332,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function validateStep(step) {
         if (step === 1) {
+            if (!locationInput.value) { alert('Please select a location.'); return false; }
+            if (!studioInput.value) { alert('Please select a studio.'); return false; }
+            return true;
+        }
+        if (step === 2) {
             const ids = ['customer_name','customer_email','customer_phone','customer_location','wedding_date_input','standard_dress_size','tried_on_dresses_before','budget'];
             for (const id of ids) {
                 const el = document.getElementById(id);
@@ -323,11 +344,6 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             const email = document.getElementById('customer_email');
             if (!email.checkValidity()) { email.reportValidity(); return false; }
-            return true;
-        }
-        if (step === 2) {
-            if (!locationInput.value) { alert('Please select a location.'); return false; }
-            if (!studioInput.value) { alert('Please select a studio.'); return false; }
             return true;
         }
         if (step === 3) {
@@ -415,7 +431,12 @@ document.addEventListener('DOMContentLoaded', function() {
     const calendarNext = document.getElementById('calendarNext');
     const bookingForm = document.getElementById('bookingForm');
     const locationCards = document.querySelectorAll('.location-card');
+    const customerNameInput = document.getElementById('customer_name');
+    const selectedLocationDisplay = document.getElementById('selectedLocationDisplay');
+    const selectedStudioDisplay = document.getElementById('selectedStudioDisplay');
+    const selectedCustomerNameDisplay = document.getElementById('selectedCustomerNameDisplay');
     const PRETORIA_STUDIO_B_NAME = 'pretoria studio b';
+    let selectedLocationLabel = '';
     let selectedStudioName = '';
 
     const today = new Date();
@@ -489,6 +510,20 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Cache per year
     const holidayCache = {};
+    function updateSelectionSummary() {
+        selectedLocationDisplay.textContent = selectedLocationLabel || 'Not selected';
+        selectedStudioDisplay.textContent = selectedStudioName || 'Not selected';
+    }
+
+    function updateCustomerNameSummary() {
+        selectedCustomerNameDisplay.textContent = customerNameInput.value.trim() || 'Not provided';
+    }
+
+    if (customerNameInput) {
+        customerNameInput.addEventListener('input', updateCustomerNameSummary);
+        customerNameInput.addEventListener('change', updateCustomerNameSummary);
+    }
+
     function isPretoriaStudioBSelected() {
         return String(selectedStudioName || '').trim().toLowerCase() === PRETORIA_STUDIO_B_NAME;
     }
@@ -618,6 +653,8 @@ document.addEventListener('DOMContentLoaded', function() {
             // Update hidden input
             const locationId = this.dataset.locationId;
             locationInput.value = locationId;
+            selectedLocationLabel = [this.dataset.locationCity, this.dataset.locationName].filter(Boolean).join(' - ');
+            updateSelectionSummary();
             
             // Load studios for this location
             loadStudios(locationId);
@@ -631,6 +668,7 @@ document.addEventListener('DOMContentLoaded', function() {
         studioSelection.style.display = 'none';
         studioInput.value = '';
         selectedStudioName = '';
+        updateSelectionSummary();
         document.getElementById('booking_time').value = '';
 
         if (dateInput.value) {
@@ -670,6 +708,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         studioCard.classList.add('selected');
                         studioInput.value = studio.id;
                         selectedStudioName = studio.name || '';
+                        updateSelectionSummary();
                         document.getElementById('booking_time').value = '';
 
                         if (dateInput.value) {
@@ -706,6 +745,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 studioSelection.style.display = 'block';
             });
     }
+
+                updateSelectionSummary();
+                updateCustomerNameSummary();
 
     // Load available times when studio and date are selected
     function loadAvailableTimes() {

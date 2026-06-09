@@ -64,6 +64,19 @@ $conn->close();
 
 file_put_contents($logFile, date('Y-m-d H:i:s') . " - Updated booking ID: $paymentId - Status: $newPaymentStatus\n\n", FILE_APPEND);
 
+// Send confirmation email on successful payment
+if ($paymentStatus === 'COMPLETE') {
+    $emailSent = sendBookingConfirmationEmail((int)$paymentId);
+    file_put_contents($logFile, date('Y-m-d H:i:s') . ' - Confirmation email ' . ($emailSent ? 'sent' : 'FAILED') . " for booking ID: $paymentId\n\n", FILE_APPEND);
+
+    require_once __DIR__ . '/../config/invoices.php';
+    $invoice = createInvoiceForBooking((int)$paymentId);
+    if ($invoice) {
+        $invoiceSent = sendInvoiceEmail((int)$invoice['id']);
+        file_put_contents($logFile, date('Y-m-d H:i:s') . ' - Invoice ' . $invoice['invoice_number'] . ' ' . ($invoiceSent ? 'sent' : 'FAILED') . " for booking ID: $paymentId\n\n", FILE_APPEND);
+    }
+}
+
 header('HTTP/1.0 200 OK');
 flush();
 ?>

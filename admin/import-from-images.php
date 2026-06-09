@@ -1,5 +1,9 @@
 <?php
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/auth.php';
+
+requireAdminLogin();
+requireAdminPermission('manage_dresses');
 
 // This script scans the assets/images folder and populates the database with brands and dresses
 

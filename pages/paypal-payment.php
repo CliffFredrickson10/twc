@@ -22,6 +22,10 @@ if (!$booking) {
     header('Location: ' . SITE_URL . '/pages/booking.php');
     exit;
 }
+
+// Convert ZAR to USD (exchange rate: 18 ZAR = 1 USD)
+define('ZAR_TO_USD_RATE', 18);
+$bookingPriceUSD = $booking['price'] / ZAR_TO_USD_RATE;
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -30,7 +34,7 @@ if (!$booking) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Complete Payment - <?php echo SITE_NAME; ?></title>
     <link rel="stylesheet" href="<?php echo SITE_URL; ?>/assets/css/style.css">
-    <script src="https://www.paypal.com/sdk/js?client-id=<?php echo PAYPAL_CLIENT_ID; ?>&currency=ZAR"></script>
+    <script src="https://www.paypal.com/sdk/js?client-id=<?php echo PAYPAL_CLIENT_ID; ?>&currency=USD"></script>
 </head>
 <body>
     <?php include '../includes/header.php'; ?>
@@ -87,8 +91,8 @@ if (!$booking) {
                     return actions.order.create({
                         purchase_units: [{
                             amount: {
-                                value: '<?php echo number_format($booking['price'], 2, '.', ''); ?>',
-                                currency_code: 'ZAR'
+                                value: '<?php echo number_format($bookingPriceUSD, 2, '.', ''); ?>',
+                                currency_code: 'USD'
                             },
                             description: 'Bridal Appointment - <?php echo date('Y-m-d', strtotime($booking['booking_date'])); ?>',
                             custom_id: '<?php echo $bookingId; ?>'

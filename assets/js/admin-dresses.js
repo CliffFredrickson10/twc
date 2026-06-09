@@ -3,6 +3,19 @@ function showAddDressModal() {
     document.getElementById('formAction').value = 'add_dress';
     document.getElementById('dressId').value = '';
     document.getElementById('dressForm').reset();
+    document.getElementById('existing_image_url').value = '';
+    const addFields = document.getElementById('addDressUploadFields');
+    if (addFields) addFields.style.display = 'block';
+    const editFields = document.getElementById('editDressUploadFields');
+    if (editFields) editFields.style.display = 'none';
+    const collectionField = document.getElementById('collection_name');
+    if (collectionField) collectionField.required = true;
+    const imageField = document.getElementById('dress_images');
+    if (imageField) imageField.required = true;
+    const additionalImageField = document.getElementById('additional_images');
+    if (additionalImageField) additionalImageField.value = '';
+    const editCollectionField = document.getElementById('edit_collection_name');
+    if (editCollectionField) editCollectionField.value = '';
     document.getElementById('is_available').checked = true;
     document.getElementById('featured').checked = false;
     document.getElementById('dressModal').style.display = 'block';
@@ -12,6 +25,25 @@ function editDress(dress) {
     document.getElementById('modalTitle').textContent = 'Edit Dress';
     document.getElementById('formAction').value = 'update_dress';
     document.getElementById('dressId').value = dress.id;
+    document.getElementById('existing_image_url').value = dress.image_url || '';
+    const addFields = document.getElementById('addDressUploadFields');
+    if (addFields) addFields.style.display = 'none';
+    const editFields = document.getElementById('editDressUploadFields');
+    if (editFields) editFields.style.display = 'block';
+    const collectionField = document.getElementById('collection_name');
+    if (collectionField) {
+        collectionField.required = false;
+        collectionField.value = '';
+    }
+    const imageField = document.getElementById('dress_images');
+    if (imageField) {
+        imageField.required = false;
+        imageField.value = '';
+    }
+    const additionalImageField = document.getElementById('additional_images');
+    if (additionalImageField) additionalImageField.value = '';
+    const editCollectionField = document.getElementById('edit_collection_name');
+    if (editCollectionField) editCollectionField.value = '';
     document.getElementById('brand_id').value = dress.brand_id;
     document.getElementById('name').value = dress.name;
     document.getElementById('description').value = dress.description;

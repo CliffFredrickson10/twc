@@ -65,6 +65,9 @@ if ($paymentMethod === 'payfast' && $booking['payment_status'] !== 'paid') {
             $result = $stmt->get_result();
             $booking = $result->fetch_assoc();
             $stmt->close();
+
+            // Send confirmation email for local-dev fallback path
+            sendBookingConfirmationEmail($bookingId);
         }
     }
 }

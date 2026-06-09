@@ -2,6 +2,7 @@
 require_once '../config/database.php';
 require_once 'auth.php';
 requireAdminLogin();
+requireAdminPermission('manage_bookings');
 
 $filterStatus = $_GET['status'] ?? 'all';
 $filterDate = $_GET['date'] ?? '';
@@ -59,6 +60,46 @@ $studiosResult = $conn->query("SELECT s.id, s.name, s.location_id, l.city FROM s
 $studiosList = [];
 while ($row = $studiosResult->fetch_assoc()) {
     $studiosList[] = $row;
+}
+
+$conn->query("CREATE TABLE IF NOT EXISTS booking_day_time_blocks (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    block_date DATE NOT NULL,
+    studio_id INT NOT NULL,
+    block_start_time TIME NOT NULL,
+    duration_minutes INT NOT NULL,
+    blocked_for_booking_id INT DEFAULT NULL,
+    blocked_for_name VARCHAR(255) NOT NULL,
+    block_type VARCHAR(32) DEFAULT 'note',
+    created_by VARCHAR(100) DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (studio_id) REFERENCES studios(id) ON DELETE CASCADE,
+    FOREIGN KEY (blocked_for_booking_id) REFERENCES bookings(id) ON DELETE SET NULL,
+    INDEX idx_block_date_studio (block_date, studio_id),
+    INDEX idx_block_booking (blocked_for_booking_id)
+)");
+
+$colCheck = $conn->query("SHOW COLUMNS FROM booking_day_time_blocks LIKE 'block_type'");
+if ($colCheck && $colCheck->num_rows === 0) {
+    $conn->query("ALTER TABLE booking_day_time_blocks ADD COLUMN block_type VARCHAR(32) DEFAULT 'note' AFTER blocked_for_name");
+}
+
+$dayNotesResult = $conn->query("SELECT note_date, note_text, updated_at FROM booking_day_notes ORDER BY note_date ASC");
+$dayNotes = [];
+while ($dayNotesResult && $row = $dayNotesResult->fetch_assoc()) {
+    $dayNotes[] = $row;
+}
+
+$dayTimeBlocksResult = $conn->query("SELECT tb.id, tb.block_date, tb.studio_id, tb.block_start_time, tb.duration_minutes,
+    tb.blocked_for_booking_id, tb.blocked_for_name, tb.block_type, s.name AS studio_name, l.city AS location_city
+    FROM booking_day_time_blocks tb
+    JOIN studios s ON tb.studio_id = s.id
+    JOIN locations l ON s.location_id = l.id
+    ORDER BY tb.block_date ASC, tb.block_start_time ASC");
+$dayTimeBlocks = [];
+while ($dayTimeBlocksResult && $row = $dayTimeBlocksResult->fetch_assoc()) {
+    $dayTimeBlocks[] = $row;
 }
 
 $conn->close();
@@ -135,6 +176,14 @@ $conn->close();
                 </div>
 
                 <div id="adminCalendarGrid" class="admin-calendar-grid"></div>
+
+                <div class="admin-calendar-legend" aria-label="Calendar legend">
+                    <span class="legend-item"><span class="legend-dot legend-dot-confirmed"></span> Confirmed booking</span>
+                    <span class="legend-item"><span class="legend-dot legend-dot-pending"></span> Pending booking</span>
+                    <span class="legend-item"><span class="legend-dot legend-dot-cancelled"></span> Cancelled booking</span>
+                    <span class="legend-item"><span class="legend-note-dot"></span> Day note</span>
+                    <span class="legend-item"><span class="legend-dot legend-dot-blocked"></span> Booked-out time</span>
+                </div>
 
                 <?php if (empty($bookings)): ?>
                     <p class="calendar-empty">No bookings found for the selected filters.</p>
@@ -309,10 +358,105 @@ $conn->close();
             <div class="modal-actions" id="bookingModalActions"></div>
         </div>
     </div>
+
+    <div id="dayNoteModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeDayNoteModal()">&times;</span>
+            <h2>Day Planning</h2>
+            <p id="dayNoteDateLabel" class="day-note-date-label"></p>
+            <div class="form-group">
+                <label for="dayNoteText">Note for this day</label>
+                <textarea id="dayNoteText" class="day-note-textarea" rows="6" placeholder="Add notes for the team about this day..."></textarea>
+            </div>
+            <div class="day-time-block-section">
+                <h3>Book Out Time</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="dayBlockType">Type *</label>
+                        <select id="dayBlockType">
+                            <option value="second_fitting">Second Fitting</option>
+                            <option value="alterations">Alterations Fitting</option>
+                            <option value="note" selected>Note</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="dayBlockForBooking">Use existing client (optional)</label>
+                        <select id="dayBlockForBooking">
+                            <option value="">No &mdash; enter new client details below</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="dayBlockLocation">Location *</label>
+                        <select id="dayBlockLocation">
+                            <option value="">Select location</option>
+                            <?php foreach ($locationsList as $loc): ?>
+                                <option value="<?php echo $loc['id']; ?>"><?php echo htmlspecialchars($loc['city']); ?> &mdash; <?php echo htmlspecialchars($loc['name']); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="dayBlockStudio">Studio *</label>
+                        <select id="dayBlockStudio">
+                            <option value="">Select location first</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="dayBlockStartTime">Start time *</label>
+                        <select id="dayBlockStartTime">
+                            <option value="">Select studio first</option>
+                        </select>
+                        <small class="day-block-help" id="dayBlockStartTimeHelp"></small>
+                    </div>
+                    <div class="form-group">
+                        <label for="dayBlockDuration">Duration</label>
+                        <select id="dayBlockDuration">
+                            <option value="30">30 minutes</option>
+                            <option value="60">60 minutes</option>
+                            <option value="90" selected>90 minutes</option>
+                            <option value="120">120 minutes</option>
+                            <option value="150">150 minutes</option>
+                            <option value="180">180 minutes</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="dayBlockClientName">Client Name *</label>
+                        <input type="text" id="dayBlockClientName" placeholder="Full name">
+                    </div>
+                    <div class="form-group">
+                        <label for="dayBlockClientEmail">Client Email</label>
+                        <input type="email" id="dayBlockClientEmail" placeholder="email@example.com">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="dayBlockClientPhone">Client Phone</label>
+                        <input type="tel" id="dayBlockClientPhone" placeholder="Phone number">
+                    </div>
+                </div>
+                <div class="day-time-block-list-wrap">
+                    <p class="day-time-block-list-title">Booked out times</p>
+                    <div id="dayTimeBlockList" class="day-time-block-list"></div>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeDayNoteModal()">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveDayNoteBtn">Save</button>
+            </div>
+        </div>
+    </div>
     
     <script>
         window.bookingsData = <?php echo json_encode($bookings, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
         window.studiosData  = <?php echo json_encode($studiosList, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+        window.dayNotesData = <?php echo json_encode($dayNotes, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+        window.dayTimeBlocksData = <?php echo json_encode($dayTimeBlocks, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+        window.locationsData = <?php echo json_encode($locationsList, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
     </script>
     <script src="<?php echo SITE_URL; ?>/assets/js/admin-bookings.js"></script>
     <?php include 'includes/admin-footer.php'; ?>

@@ -32,3 +32,6 @@ SELECT CONCAT('Total locations: ', COUNT(*)) AS result FROM locations;
 SELECT CONCAT('Total studios: ', COUNT(*)) AS result FROM studios;
 SELECT CONCAT('Total bookings: ', COUNT(*)) AS result FROM bookings;
 SELECT CONCAT('Total contact messages: ', COUNT(*)) AS result FROM contact_messages;
+SELECT CONCAT('Total admin users: ', COUNT(*)) AS result FROM admin_users;
+SELECT CONCAT('Total admin permissions: ', COUNT(*)) AS result FROM admin_permissions;
+SELECT CONCAT('Total booking day notes: ', COUNT(*)) AS result FROM booking_day_notes;

@@ -2,6 +2,7 @@
 require_once '../../config/database.php';
 require_once '../auth.php';
 requireAdminLogin();
+requireAdminPermission('manage_bookings', true);
 
 header('Content-Type: application/json');
 

@@ -73,6 +73,23 @@ if (strtotime($weddingDate) === false) {
 
 $conn = getDBConnection();
 
+$conn->query("CREATE TABLE IF NOT EXISTS booking_day_time_blocks (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    block_date DATE NOT NULL,
+    studio_id INT NOT NULL,
+    block_start_time TIME NOT NULL,
+    duration_minutes INT NOT NULL,
+    blocked_for_booking_id INT DEFAULT NULL,
+    blocked_for_name VARCHAR(255) NOT NULL,
+    created_by VARCHAR(100) DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (studio_id) REFERENCES studios(id) ON DELETE CASCADE,
+    FOREIGN KEY (blocked_for_booking_id) REFERENCES bookings(id) ON DELETE SET NULL,
+    INDEX idx_block_date_studio (block_date, studio_id),
+    INDEX idx_block_booking (blocked_for_booking_id)
+)");
+
 // Pretoria Studio B is unavailable on Saturdays
 if ((int)date('w', strtotime($bookingDate)) === 6) {
     $studioCheck = $conn->prepare("SELECT COUNT(*) AS cnt FROM studios s JOIN locations l ON s.location_id = l.id WHERE s.id = ? AND LOWER(l.city) LIKE '%pretoria%' AND LOWER(s.name) LIKE '%studio b%'");
@@ -102,6 +119,26 @@ if ($row['count'] > 0) {
     exit;
 }
 $stmt->close();
+
+$blockStmt = $conn->prepare("SELECT blocked_for_name, block_start_time, duration_minutes
+        FROM booking_day_time_blocks
+        WHERE studio_id = ?
+            AND block_date = ?
+            AND TIME(?) < ADDTIME(block_start_time, SEC_TO_TIME(duration_minutes * 60))
+            AND ADDTIME(TIME(?), SEC_TO_TIME(? * 60)) > block_start_time
+        ORDER BY block_start_time ASC
+        LIMIT 1");
+$duration = BOOKING_DURATION;
+$blockStmt->bind_param("isssi", $studioId, $bookingDate, $bookingTime, $bookingTime, $duration);
+$blockStmt->execute();
+$blockedWindow = $blockStmt->get_result()->fetch_assoc();
+$blockStmt->close();
+
+if ($blockedWindow) {
+        echo json_encode(['success' => false, 'message' => 'That time is currently unavailable. Please choose another slot.']);
+        $conn->close();
+        exit;
+}
 
 // Insert booking
 // Calculate price based on guest count
@@ -160,12 +197,13 @@ if ($paymentMethod === 'payfast') {
     // Build PayFast URL with consistent signature generation.
     $response['payment_url'] = buildPayFastPaymentUrl($data);
 } elseif ($paymentMethod === 'paypal') {
-    // Generate PayPal payment data
+    // Generate PayPal payment data (convert ZAR to USD: 18 ZAR = 1 USD)
+    $priceUSD = $price / 18;
     $response['paypal_data'] = [
         'client_id' => PAYPAL_CLIENT_ID,
         'booking_id' => $bookingId,
-        'amount' => number_format($price, 2, '.', ''),
-        'currency' => 'ZAR',
+        'amount' => number_format($priceUSD, 2, '.', ''),
+        'currency' => 'USD',
         'description' => 'Bridal Appointment - ' . date('Y-m-d', strtotime($bookingDate)),
     ];
 }

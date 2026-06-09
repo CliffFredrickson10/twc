@@ -75,6 +75,16 @@ if (!$stmt->execute()) {
 $stmt->close();
 $conn->close();
 
+// Send confirmation email
+sendBookingConfirmationEmail($bookingId);
+
+// Generate + email invoice
+require_once __DIR__ . '/../config/invoices.php';
+$invoice = createInvoiceForBooking($bookingId);
+if ($invoice) {
+    sendInvoiceEmail((int)$invoice['id']);
+}
+
 echo json_encode([
     'success' => true,
     'message' => 'Payment completed successfully',

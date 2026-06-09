@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tax Invoice INV0000001</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; margin: 0; padding: 24px; background: #fff; }
+  .invoice-wrap { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; letter-spacing: 0.1em; margin: 0 0 0.5rem; }
+  .badge { display:inline-block; padding:4px 10px; background:#1a1a2e; color:#d4af37; font-size:0.7rem; letter-spacing:0.1em; border-radius:4px; }
+  table { width: 100%; border-collapse: collapse; }
+  .meta td { padding: 4px 8px; font-size: 0.85rem; }
+  .meta td.label { color:#888; text-transform:uppercase; letter-spacing:0.06em; }
+  .meta td.val { font-weight: 600; }
+  .parties { margin: 18px 0; }
+  .parties td { vertical-align: top; padding: 8px 12px; width: 50%; border:1px solid #e5e7eb; background:#fafaf5; }
+  .parties h3 { margin: 0 0 6px; font-size: 0.78rem; letter-spacing:0.08em; color:#888; text-transform:uppercase; }
+  .lines { margin-top: 12px; }
+  .lines th, .lines td { border:1px solid #e5e7eb; padding:8px 10px; font-size:0.85rem; text-align:left; }
+  .lines th { background:#1a1a2e; color:#fff; font-weight:600; letter-spacing:0.04em; }
+  .lines td.num { text-align:right; }
+  .totals { margin-top: 10px; }
+  .totals td { padding:6px 10px; font-size:0.9rem; }
+  .totals td.label { text-align:right; color:#444; }
+  .totals td.val { text-align:right; font-weight:600; min-width: 140px; }
+  .totals tr.grand td { border-top:2px solid #1a1a2e; padding-top:8px; font-size:1rem; }
+  .bank { margin-top: 18px; padding:12px 14px; background:#f7f3e6; border:1px solid #e8e0cc; font-size:0.85rem; }
+  .balance { margin-top:16px; padding:16px; background:#1a1a2e; color:#d4af37; text-align:center; }
+  .balance .lbl { font-size:0.8rem; letter-spacing:0.1em; }
+  .balance .amt { font-size:1.4rem; font-weight:bold; margin-top:4px; }
+  .footer-note { margin-top:24px; font-size:0.75rem; color:#888; text-align:center; }
+</style>
+</head>
+<body>
+<div class="invoice-wrap">
+  <table style="width:100%;margin-bottom:16px;">
+    <tr>
+      <td>
+        <img src="http://localhost:8000/assets/images/logo.png" alt="The Wedding Collective" style="max-height:70px;margin-bottom:10px;">
+        <div><span class="badge">PAID TAX INVOICE</span></div>
+        <h1 style="margin-top:8px;">THE WEDDING COLLECTIVE (PTY) LTD</h1>
+        <div style="font-size:0.85rem;color:#555;">VAT NO: 4930321437</div>
+      </td>
+      <td style="text-align:right;">
+        <table class="meta" style="display:inline-table;">
+          <tr><td class="label">Invoice Number</td><td class="val">INV0000001</td></tr>
+          <tr><td class="label">Reference</td><td class="val">TWC0721-08/01/2025</td></tr>
+          <tr><td class="label">Date</td><td class="val">12/05/2026</td></tr>
+          <tr><td class="label">Due Date</td><td class="val">12/05/2026</td></tr>
+          <tr><td class="label">Sales Rep</td><td class="val">Consultations</td></tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+
+  <table class="parties">
+    <tr>
+      <td>
+        <h3>From</h3>
+        <div style="font-weight:600;">THE WEDDING COLLECTIVE (PTY) LTD</div>
+        <div style="font-size:0.85rem;color:#555;margin-top:6px;">16 7th Street<br />
+Menlo park<br />
+Pretoria<br />
+Gauteng<br />
+0081</div>
+      </td>
+      <td>
+        <h3>To</h3>
+        <div style="font-weight:600;">Jani Marais</div>
+        <div style="font-size:0.85rem;color:#555;margin-top:6px;">Menlo Park</div>
+      </td>
+    </tr>
+  </table>
+
+  <table class="lines">
+    <thead>
+      <tr>
+        <th>Description</th>
+        <th class="num">Quantity</th>
+        <th class="num">Incl. Price</th>
+        <th class="num">Disc %</th>
+        <th class="num">VAT %</th>
+        <th class="num">Excl. Total</th>
+        <th class="num">Incl. Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Bridal Appointment - Pretoria Studio A (08/01/2025 12:00)</td>
+        <td class="num">1.0</td>
+        <td class="num">R500.00</td>
+        <td class="num">0.00%</td>
+        <td class="num">15.00%</td>
+        <td class="num">R434.78</td>
+        <td class="num">R500.00</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <table class="totals" style="float:right;">
+    <tr><td class="label">Total Exclusive:</td><td class="val">R434.78</td></tr>
+    <tr><td class="label">Total VAT:</td><td class="val">R65.22</td></tr>
+    <tr><td class="label">Sub Total:</td><td class="val">R500.00</td></tr>
+    <tr class="grand"><td class="label">Grand Total:</td><td class="val">R500.00</td></tr>
+  </table>
+  <div style="clear:both;"></div>
+
+  <div class="bank">
+    <strong>Banking Details</strong><br>
+    Bank: FNB<br />
+Account Type: Cheque Account<br />
+Account Number: 6258 6821 970<br />
+Branch Code: 252 042
+  </div>
+
+  <div class="balance">
+    <div class="lbl">BALANCE DUE</div>
+    <div class="amt">R0.00</div>
+  </div>
+
+  <div class="footer-note">
+    Thank you for booking with The Wedding Collective.
+  </div>
+</div>
+</body>
+</html>
